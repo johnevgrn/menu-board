@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Board</title>
+<style>
+  html, body { margin:0; height:100%; background:#000; overflow:hidden; cursor:none; }
+  #bg, .slide { position:fixed; inset:0; width:100%; height:100%; }
+  #bg { object-fit:cover; filter:blur(40px) brightness(.6); transform:scale(1.15); }
+  .slide { object-fit:contain; opacity:0; transition:opacity .8s; }
+  .slide.on { opacity:1; }
+  #msg { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; color:#888;
+         font:500 3vw Arial, sans-serif; text-align:center; padding:5vw; }
+</style>
+</head>
+<body>
+<img id="bg" alt="">
+<div id="stage"></div>
+<div id="msg">Loading menu…</div>
+<script>
+/*
+  HOW TO UPDATE THE MENU
+  Upload your menu picture to this GitHub repository named exactly:  menu.jpg
+  For a slideshow, add menu2.jpg, menu3.jpg ... up to menu10.jpg.
+  The TV checks for changes every 5 minutes (GitHub can take a few minutes to publish).
+*/
+var NAMES = ["menu.jpg","menu2.jpg","menu3.jpg","menu4.jpg","menu5.jpg","menu6.jpg","menu7.jpg","menu8.jpg","menu9.jpg","menu10.jpg"];
+var SECONDS_PER_SLIDE = 10;
+var CHECK_EVERY_MIN = 5;
+
+var stage = document.getElementById("stage"), bg = document.getElementById("bg"), msg = document.getElementById("msg");
+var imgs = [], idx = 0, timer = null;
+
+function tryLoad(name, stamp){
+  return new Promise(function(res){
+    var im = new Image();
+    im.onload = function(){ res(im); };
+    im.onerror = function(){ res(null); };
+    im.src = name + "?v=" + stamp;
+  });
+}
+
+function show(i){
+  var all = stage.querySelectorAll(".slide");
+  for (var k = 0; k < all.length; k++) all[k].className = "slide" + (k === i ? " on" : "");
+  if (imgs[i]) bg.src = imgs[i].src;
+}
+
+function load(){
+  var stamp = Date.now();
+  Promise.all(NAMES.map(function(n){ return tryLoad(n, stamp); })).then(function(found){
+    var got = found.filter(Boolean);
+    if (!got.length){
+      if (!imgs.length) msg.textContent = "No menu yet. Upload menu.jpg to this GitHub repository.";
+      return; // keep showing the old menu if the network hiccups
+    }
+    msg.style.display = "none";
+    imgs = got;
+    stage.innerHTML = "";
+    got.forEach(function(im){ im.className = "slide"; im.alt = ""; stage.appendChild(im); });
+    idx = 0; show(0);
+    clearInterval(timer);
+    if (got.length > 1) timer = setInterval(function(){ idx = (idx + 1) % imgs.length; show(idx); }, SECONDS_PER_SLIDE * 1000);
+  });
+}
+
+load();
+setInterval(load, CHECK_EVERY_MIN * 60 * 1000);
+</script>
+</body>
+</html>
